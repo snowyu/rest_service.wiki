@@ -1,10 +1,10 @@
 RO/OO RESTful API Specification
-============================
+===============================
 
 前言
 ----
 
->在我看来所有的都是，资源(Resource)和操作(operation, behavior)的对外呈现。
+>在我看来所有的都是资源(Resource)和操作(operation, behavior)的对外呈现。
 从我们开发初始，厌倦了一行行的机器指令，于是出现汇编助记符，
 厌倦了为了实现同一功能反复输入相同代码块，于是出现了函数，为了更简单的使用，接着出现了模块。
 厌倦了类似的数据序列不停的反复，于是发展出Struc结构类型，
@@ -125,7 +125,7 @@ Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPOY][SPDY]
 * [Atom 协议标准规范][Atom]
 * [RSS 协议标准规范][RSS]
 
-### Terminology
+## Terminology
 
 * 客户(Client)
 
@@ -216,7 +216,7 @@ Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPOY][SPDY]
 
     >必须依赖于某个独立服务，不能单独运行，不能作为默认服务。
 
-#### HTTP 协议里的术语
+### HTTP 协议里的术语
 
 * HTTP 方法(HTTP Method)
 
@@ -249,10 +249,201 @@ Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPOY][SPDY]
 
     >大致与请求报头一样，不过这是服务器告诉客户端的关于实体正文的一系列信息。
 
-Resouce
--------
+## 类型系统
+
+本 API 类型系统为[JSON][JSON] 类型系统，用于指明API调用中的值。JSON包括四种基本类型：数值(number)，字符串(string)，布尔型(boolean)，和空(null)；两种结构类型：对象(object)和数组(array)。 
+
+* 值(Value)
+
+    >可以是字符串（string）、数值(number)、布尔值、 空值(null)、对象（object）或者
+    数组（array）。这些结构可以嵌套。 
+
+* 字符串（string）
+
+    > 是由双引号包围的任意数量Unicode字符的集合，使用反斜线转义。一个字符（character）
+    即一个单独的字符串（character string）。 字符串（string）与C或者Java的字符串非常相似。 
+
+* 数值（number)
+
+    > 包括整数或小数，是由数字字符等构成。也与C或者Java的数值非常相似，不过未曾使用的八进制
+    与十六进制格式。如：1323, -34.45, +1.24E9
+
+* 布尔类型（boolean）
+
+    > 由 true, false 真假两个标识构成。 
+
+* 空（null）
+
+    > 就是 null. 表示该值为空，什么都没有。 
+
+* 数组(Array)
+
+    > 是值（value）的有序列表。一个数组以"[”（左中括号）开始，“]”（右中括号）结束。值之间使
+    用“,”（逗号）分隔。 
+
+* 对象(Object)
+
+    > 对象是一个无序的“'''名称/值'''对”集合。一个对象以“{”（左括号）开始，“}”（右括号）结束。
+    每个“名称”后跟一个“:”（冒号）；“'''名称/值'''对”之间使用“,”（逗号）分隔。
 
 
+## Http 报头(Header) 
+
+本章描述的是RO RESTful API规范对Http 报头(Header)的需求和扩展。
+
+RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Header)
+字段做了扩展，以满足本规范的需要。对于我们扩展的非标准的HTTP 
+报头(Header)字段前面用“【扩展】”标识。如果字段仅当在某些方式才为必须，
+那么字段说明的最后我们会有“(仅当为XXX的时候)”类似的言语特此说明。 
+
+### 请求方报头(Request Header)
+
+本章描述请求方(Request)需要设置的Http Header 字段。
+请求方必须设置如下的Http Header 字段： 
+
+* User-Agent 字段**必须设置**
+
+    >该用户代理字段用于标示调用方。
+
+* Content-Type 字段**必须设置**
+
+    >内容类型字段用以描述请求方自己的数据格式，数据字符集。mmo r默认字符集总是UTF-8.
+    如："Content-Type: application/json; charset=utf-8; version=1" . 
+
+* Content-Length
+
+    >请求方发送的数据大小。必须参照[HTTP 信息长度规范][HTTP-Length]
+    正确设置(仅当请求为HTTP POST的时候). 
+
+* Accept-Charset
+
+    >请求方要求(接受)返回的内容的字符集编码，建议统一默认为UTF8。
+
+* Accept 字段**必须设置**
+
+    >请求方要求(接受)返回的内容格式以及API版本设置，建议对于Operation API 统一返回数据格式为"application/json"，
+    对于Resouce API则可以根据具体情况支持不同的数据格式，如："application/json", "application/atom","application/rss"等等，
+    默认支持[JSON][JSON]格式，而某个Resouce API具体还支持哪些格式，需要查阅相应的 API 手册。 version参数为我们的**扩展参数**
+    仅当在不使用URI Versioning规划的时候有效，表示希望调用的API版本号，如果没有指定则为当前版本。如：
+    Accept: application/xml;version=1.1
+
+* 【扩展】Protocol-Version 字段**必须设置**
+
+    >用来告诉服务器客户端使用的是哪一个SNDA-RPC 协议规范版本。 
+
+* 【扩展】API_Key 字段
+
+    >对于需要限制访问权限的API需要客户提供一个授权API_Key（仅当访问受限API服务的时候必须）,对于公开开放的无权限要求的则不需要。 
+
+* Date 字段 **必须设置**
+
+    >用于指明客户端访问时间，对于需要限制访问权限的API需要客户提供该信息,API服务端允许客户端请求时间误差为10分钟。（仅当访问受限API服务的时候必须）,对于公开开放的无权限要求的则不需要。该访问时间的日期格式为[HTTP-Date][HTTP-Date]：所有的[HTTP-Date][HTTP-Date]时间都是格林威治(GMT)标准时间， 可以使用三种时间格式：rfc1123-date, rfc850-date 和 asctime-date.
+
+    如："Fri, 22 May 2008 18:20:12 GMT",表示格林威治(GMT)时间为2008年5月22号礼拜5，18点20分12秒。 
+
+
+* Content-MD5 字段 可选
+
+    >Content-MD5头字段在HTTP协议标准中该字段用于计算EntityBody的MD5值，
+    HTTP Get方法请求方的Body为空，只有URI，这里将其改为计算URL参数的MD5检验和。是对请求信息的MD5校验和，
+    对于HTTP Get方式的URL参数生成方式如下：根据参数名称将你的所有请求参数按照字母先后顺序排序，然后去掉"=&"后
+    进行MD5散列求值。
+    如将param1=1,param2=2,param3=3 排序，参数名和参数值链接后。例如计算此字符串param11param22param33的md5()值，
+    将此值以[RFC 1864 Content-MD5 Header Field](http://www.ietf.org/rfc/rfc1864.txt)文中约定的Base64的字符串格
+    式输出，对于POST方式只需要简单的对发送的正文(Body)进行散列即可。如 
+    Content-MD5: Q2hlY2sgSW50ZWdyaXR5IQ== 
+
+* 【扩展】 Session 字段 可选
+
+    >会话Id字段，用于失去连接后，告诉服务器上次的会话Id，如果服务器依然保持有客户端上一次断线前的会话，
+    那么该会话就会继续，否者服务器将返回一个完全不同的会话Id。有的方案也会用Cookie来保持该数据。
+
+### 响应方报头(Response Header)
+
+本节描述响应方(Response)需要设置的Http Header 字段。服务器作为响应方必须要设置的 Http Header 字段如下： 
+
+* Content-Type 字段**必须设置**
+
+    >返回内容格式类型、字符集和版本号(如果需要)，内容格式一般总是[JSON][JSON]，具体返回什么格式，
+    需要视请求方发送的Accept Header 字段的内容类型来定；类型数据字符集默认总是返回UTF-8。
+    版本号仅当调用方使用非URI Versioning方式发起非当前版本请求的时候返回。 
+
+* Cache-Control 字段 **必须设置**
+
+    >缓存控制，告诉客户该应答是否可被缓存，以及缓存时间（max-age单位为秒），如：
+    Cache-Control: no-store
+
+
+* ETag 字段 大多数情况下**必须设置**
+
+    >HTTP 协议规格说明定义ETag为“被请求变量的实体值”，或者说是与某个Web资源关联的记号（token）。
+    服务器单独负责判断记号是什么及其含义，并在HTTP响应头中将其传送到客户端，以下是服务器端返回的格式：
+
+    ETag: "50b1c1d4f775c61:df3"
+
+    客户端的查询更新格式是这样的:
+    If-None-Match: W/"50b1c1d4f775c61:df3" 　　如果ETag没改变，则返回状态304（Not Changed.）状态码，内容为空。（参见: HTTP 协议14.19节）
+    
+    用来指定返回资源版本的唯一标识（仅当请求为可缓存 API的时候） 
+
+* Last-Modified 字段 （仅当请求为Resouce API的时候**必须设置**）
+
+    >用来指示此资源在服务期端最后被修改的时间，其时间格式为[HTTP-Date]格式, 所有的时间都是格林威治(GMT)标准时间，
+    如："Last-Modified: Fri, 22 May 2008 18:20:12 GMT" 
+
+* Content-Length 
+
+    >必须参照[HTTP规范][HTTP-Length]正确设置.
+
+* 其它 HTTP协议规定的必须返回的 Http Header 字段.
+
+* 【扩展】Protocol-Version 字段必须设置，
+
+    >用来告诉客户端，服务器使用的是哪一个协议规范版本。
+
+可选的设置字段如下： 
+
+* 【扩展】 Session 字段
+
+    >当前会话Id字段，如果服务器支持会话，才会设置。用于客户端失去连接后，服务器在一定时间内依然能保持客户端的会话信息。
+
+## URI
+
+为每一个暴露的资源和操作命名一个在全局名称空间内唯一的URI，对API使用统一的URI命名规范,（naming scheme）
+
+>Uniform Resource Identifier (URI): URI命名规范是已被标准化的，在全球范围完美运行，并且能被绝大多数人所
+理解的国际标准规范, URI包括了URL和URN两个规范。URI Generic Syntax: http://www.ietf.org/rfc/rfc3986.txt 。
+
+URI 实际上包括两个标准:
+* 全球统一资源定位符(URL): [Uniform Resource Locators (URL)][URL]
+* 全球统一资源名称(URN): [全球统一资源名称(URN) “Uniform Resource Name”][URN]，URN 通过名称而不是位置对资源进行标识。下面是从RFC 1737摘录的部分内容，来说明URNs 的功能需求。
+
+  * 全球普适性：URN是一个全球性的名字，而不是地区性的，其在世界任何地方都有同样的含意。
+  * 全球唯一性：同一个URN永远不会指定给两个不同的资源。
+  * 永久性：URN的生命周期是永久的。
+  * 可伸缩性：URNs能被分配给网上现有的的任何资源，而且数百年仍会有效。
+  * 对继承的支持性：设计的方案必须对现有的命名系统提供支持，能继承现有的命名系统。
+  * 独立性：只有命名发布机构才有权决定在什么条件下发布一个名字。
+  * 解决方案：由于URNs有相应的URLs,因此必须有一种可行的机制将URN翻译成URL.
+
+URN相关国际标准：
+
+* 统一资源名的功能需要: http://www.rfc-editor.org/rfc/rfc1737.txt
+* URN语法：http://www.rfc-editor.org/rfc/rfc2611.txt
+* URN命名空间的定义机制: http://www.rfc-editor.org/rfc/rfc2141.txt
+* A Uniform Resource Name (URN) for Services: http://www.rfc-editor.org/rfc/rfc5031.txt
+
+### URI 命名约定
+
+### URI Versioning
+
+### URL 参数扩展
+
+## API 调用约定
+
+### Resouce
+
+### Operation
 
 [REST]:http://en.wikipedia.org/wiki/Representational_state_transfer
 [MIME]:http://en.wikipedia.org/wiki/MIME
@@ -268,3 +459,7 @@ Resouce
 [Atom]:http://bitworking.org/projects/atom/draft-ietf-atompub-protocol-04.html
 [RSS]:http://en.wikipedia.org/wiki/RSS_(file_format)
 [SPDY]:http://en.wikipedia.org/wiki/SPDY
+[HTTP-Date]:http://www.w3.org/Protocols/rfc2616/rfc2616-sec3.html#sec3.3
+[HTTP-Length]:http://www.w3.org/Protocols/rfc2616/rfc2616-sec4.html#sec4.4 "Message Length"
+[URL]:http://www.ietf.org/rfc/rfc1738.txt
+[URL]:http://tools.ietf.org/html/rfc1737
