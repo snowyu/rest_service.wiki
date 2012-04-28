@@ -234,7 +234,7 @@ Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPOY][SPDY]
 
 * 实体正文(entity-body)
 
-    >也称作文档(document)或表示(Representation)，一般来说，HTTP HEAD请求的实体正文(entity-body)为空，
+    >也称作文档(document)或表示(Representation)，一般来说，HTTP HEAD/GET请求(Request)的实体正文(entity-body)为空，
     完成请求的信息全部在路径和请求报头中。
 
 * HTTP响应 (HTTP response)
