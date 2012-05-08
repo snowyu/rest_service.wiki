@@ -308,7 +308,7 @@ RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Heade
 * Content-Type 字段**必须设置**
 
     >内容类型字段用以描述请求方自己的数据格式，数据字符集。mmo r默认字符集总是UTF-8.
-    如："Content-Type: application/json; charset=utf-8; version=1" . 
+    如："Content-Type: application/json; charset=utf-8" . 
 
 * Content-Length
 
@@ -373,7 +373,7 @@ RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Heade
     >缓存控制，告诉客户该应答是否可被缓存，以及缓存时间（max-age单位为秒），如：
     Cache-Control: no-store
 
-
+    
 * ETag 字段 大多数情况下**必须设置**
 
     >HTTP 协议规格说明定义ETag为“被请求变量的实体值”，或者说是与某个Web资源关联的记号（token）。
@@ -435,13 +435,67 @@ URN相关国际标准：
 
 ### URI 命名约定
 
+在API中的服务、 API、参数的标识名称只能是由如下的字符组成： 
+
+* 大写字符 A to Z (U+0041 to U+005A, ASCII 65 to 90) 
+* 小写字符 a to z (U+0061 to U+007A, ASCII 97 to 122) 
+* 十进制数字 0 to 9 (U+0030 to U+0039, ASCII 48 to 57) 
+* 下划线 "\_" (U+002D, ASCII 95) 
+* 点 "." (U+002E, ASCII 46): 用于API或Service标识名称中，分隔下属的成员
+
+* Resource API：已命名的在服务中的一个数据资源，我们用名词来命名Data API，如，相片我们命名为Photo。
+* Operation API：每一个Operation API都是远程服务上的一个函数或方法，我们总是用动词或动宾结构来命名Operation API，如，登录API我们命名为Login。 
+
+#### 命名原则
+
+* 名称全局唯一 
+* 只为值得被暴露的资源命名。 
+* 数据资源(Data API)命名从大类到小类，从聚合到个体 
+* 数据资源(Data API)和服务(Service)资源总是名词结构 
+* 远程方法(Service API)资源总是动词结构 
+* "/default", "/system", "/sys", "/ver", "/api" 名称被系统保留 
+* 决定 API 是数据资源(Resouce API)还是远程方法(Operation API)这是一个问题，是getXXX，还是XXX 呢.
+* 决定 API 资源(Data API and Sevice API)是否可被缓存，以及缓存的时限。缓存将使得API充分利用互联网上各种缓存机制(CDN)来降低本身服务的负荷。
+  对于需要缓存的内容，只能作为资源命名。
+* 决定Operation 方法的位置是另一个问题，比如login操作，是 "/site/login"呢，还是 "/user/login"呢?这个主要看动作的发起方决定。
+
 ### URI Versioning
 
 ### URL 参数扩展
 
+#### callback参数
+
+callback参数是为了对 Web Browser 提供跨域支持扩展而增加的。 跨域支持的API调用必须是[HTTP GET](http://www.w3.org/Protocols/rfc2616/rfc2616-sec9.html#sec9.3)。在API调用URL上增加一个callback参数，内容为一个回调js函数名称。 
+
+当在服务器端发现URL中存在实现callback参数的时候，将返回的json对象塞入该回调函数，以如下形式返回javascript, 假设我们存在如下的调用：
+
+>http://ip/service/add?0=1&1=2&id=1&callback=mycallback
+
+    mycallback({"result":3, "error":null, "id":1});
+
 ## API 调用约定
 
 ### Resouce
+
+#### Entity
+
+#### List(Aggregation)
+
+大量聚合类资源（有n多个资源组成）的获取是需要分页获取的，没有指定页号的总是返回第一页的数据。 
+
+例子： 
+<pre>
+## Resource API
+http://example.com/customers
+http://example.com/customers/2-     ##返回第二页的顾客Id号列表
+http://example.com/customers/1234   ##返回Id号为1234号的顾客的信息
+http://example.com/orders/2007/10/776654
+http://example.com/products/electronic/computers/pc/4554
+
+## Operation API
+http://example.com/customers/getCount ##返回顾客总数
+http://example.com/customers/search?vip=true&amp;p=2 ##返回VIP的顾客Id号列表(第二页)
+</pre>
 
 ### Operation
 
