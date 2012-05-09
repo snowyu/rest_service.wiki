@@ -1,3 +1,6 @@
+Author: Riceball LEE
+Version: 0.9
+
 RO/OO RESTful API Specification
 ===============================
 
@@ -13,6 +16,7 @@ RO/OO RESTful API Specification
 为了更好的复用功能。跨项目，跨语言，跨系统，跨框架：
 函数，模块，类，名称空间
 RPC, 服务，SOA 服务, RESTful API 服务
+
 以RESTful API的形式(Style)有选择的为第三方提供（暴露）功能接口。
 
 [REST(Representational State Transfer)][REST] is a style of software architecture for distributed systems such as the World Wide Web. 
@@ -22,7 +26,7 @@ REST 实际上只是一种软件架构风格，各个架构师个人风格不同
 
 
 ### [REST Constraints][REST#Constraints]
-------------------------------------
+---------------------------------------
 
 摘自[Wikipedia](http://en.wikipedia.org):
 
@@ -139,9 +143,9 @@ Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPOY][SPDY]
 
     >提供一个或多个 API的提供者。
 
-* 资源(Resource)
+* API
 
-    >提供给用户使用的遵循全球统一资源标识规范的项，如数据(Data API)资源，远程方法(Service API)，服务(Service)资源等。
+    >提供给客户调用的遵循全球统一资源标识规范的项，如数据(Resource API)，远程方法(Operation API)等。
 
 * Resource API
 
@@ -329,7 +333,7 @@ RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Heade
 
 * 【扩展】Protocol-Version 字段**必须设置**
 
-    >用来告诉服务器客户端使用的是哪一个SNDA-RPC 协议规范版本。 
+    >用来告诉服务器客户端使用的是哪一个协议规范版本。 
 
 * 【扩展】API_Key 字段
 
@@ -373,7 +377,7 @@ RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Heade
     >缓存控制，告诉客户该应答是否可被缓存，以及缓存时间（max-age单位为秒），如：
     Cache-Control: no-store
 
-    
+
 * ETag 字段 大多数情况下**必须设置**
 
     >HTTP 协议规格说明定义ETag为“被请求变量的实体值”，或者说是与某个Web资源关联的记号（token）。
@@ -406,6 +410,39 @@ RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Heade
 * 【扩展】 Session 字段
 
     >当前会话Id字段，如果服务器支持会话，才会设置。用于客户端失去连接后，服务器在一定时间内依然能保持客户端的会话信息。
+
+## Versioning
+
+调用指定版本的API, 这里的版本有两类，一是协议的版本，协议版本很少变动,只存在于HTTP报头；二是API的版本，这个存在于HTTP报头或者URI中。
+
+### 协议版本
+
+当协议规范本身发生变化后该版本号才有所变化。
+
+在请求方报头中设置Protocol-Version字段,用来告诉服务器客户端使用的是哪一个协议规范版本。
+
+## API 版本
+
+API的版本分为当前版本和历史版本，调用老的历史版本的API必须加上版本号，可以在http报头或者URI中添加.
+
+在HTTP 报头中的 Accept 字段上设置版本号：
+
+    Accept: application/json;version=1.1
+
+在URI上设置版本号:
+
+    http://api.example.com/v1.1/customer
+
+调用当前版本:
+
+    http://api.example.com/customer
+
+In adition, API clients that still try to point to the old API should be informed to use the latest previous API version, if the API version they're using is obsolete or not supported anymore. So accessing any of the obsolete URIs should return any of the 30x HTTP status codes that indicate redirection that are used in conjunction with Location HTTP header that redirects to the appropriate version of resource URI which remain to be this one:
+
+* [301 Moved permanently](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.2) indicating that the resource with a requested URI is moved permanently to another URI (which should be a resource instance permalink that does not contain API version info). This status code can be used to indicate an obsolete/unsupported API version, informing API client that a versioned resource URI been replaced by a resource permalink.
+* [302 Found](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.3) indicating that the requested resource temporarily is located at another location, while requested URI may still supported. This status code may be useful when the version-less URIs are temporarily unavailable and that a request should be repeated using the redirection address (e.g. pointing to the URI with APi version embedded) and we want to tell clients to keep using it (i.e. the permalinks).
+* other scenarios can be found in [Redirection 3xx chapter of HTTP 1.1 specification](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3)
+
 
 ## URI
 
@@ -453,13 +490,10 @@ URN相关国际标准：
 * 数据资源(Data API)命名从大类到小类，从聚合到个体 
 * 数据资源(Data API)和服务(Service)资源总是名词结构 
 * 远程方法(Service API)资源总是动词结构 
-* "/default", "/system", "/sys", "/ver", "/api" 名称被系统保留 
 * 决定 API 是数据资源(Resouce API)还是远程方法(Operation API)这是一个问题，是getXXX，还是XXX 呢.
 * 决定 API 资源(Data API and Sevice API)是否可被缓存，以及缓存的时限。缓存将使得API充分利用互联网上各种缓存机制(CDN)来降低本身服务的负荷。
-  对于需要缓存的内容，只能作为资源命名。
+  对于需要缓存的内容，建议作为资源命名。
 * 决定Operation 方法的位置是另一个问题，比如login操作，是 "/site/login"呢，还是 "/user/login"呢?这个主要看动作的发起方决定。
-
-### URI Versioning
 
 ### URL 参数扩展
 
@@ -475,13 +509,32 @@ callback参数是为了对 Web Browser 提供跨域支持扩展而增加的。 �
 
 ## API 调用约定
 
-### Resouce
+### Resource/Object
+
+
+提供给客户调用，并遵循全球统一资源标识规范的数据资源API，
+一般我们可以对数据资源进行CRUD(Create, Read, Update, Delete)操作。
+我们用一个英文名词来命名Resource API，如，相片我们命名为Photo。
+
+资源又可以分为实体（Entity）资源和聚合（List）资源。
+资源上可以有若干操作(operations)。
 
 #### Entity
 
+Entity(实体)是某类数据的呈现(representation of data)。 
+实体由若干属性(attributes)构成。
+
+
+例子:
+
+<pre>
+http://api.example.com/v1/customer/
+</pre>
+
 #### List(Aggregation)
 
-大量聚合类资源（有n多个资源组成）的获取是需要分页获取的，没有指定页号的总是返回第一页的数据。 
+List(聚合类)资源是由若干Entity资源组成。
+大量聚合类资源的获取需要分页获取的，没有指定页号的总是返回第一页的数据。 
 
 例子： 
 <pre>
@@ -493,7 +546,6 @@ http://example.com/orders/2007/10/776654
 http://example.com/products/electronic/computers/pc/4554
 
 ## Operation API
-http://example.com/customers/getCount ##返回顾客总数
 http://example.com/customers/search?vip=true&amp;p=2 ##返回VIP的顾客Id号列表(第二页)
 </pre>
 
