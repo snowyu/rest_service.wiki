@@ -421,7 +421,7 @@ RO RESTful API 使用了如下的Http 报头(Header) 字段，并对报头(Heade
 
 在请求方报头中设置Protocol-Version字段,用来告诉服务器客户端使用的是哪一个协议规范版本。
 
-## API 版本
+### API 版本
 
 API的版本分为当前版本和历史版本，调用老的历史版本的API必须加上版本号，可以在http报头或者URI中添加.
 
@@ -429,7 +429,7 @@ API的版本分为当前版本和历史版本，调用老的历史版本的API�
 
     Accept: application/json;version=1.1
 
-在URI上设置版本号:
+或者在URI上设置版本号:
 
     http://api.example.com/v1.1/customer
 
@@ -472,20 +472,21 @@ URN相关国际标准：
 
 ### URI 命名约定
 
-在API中的服务、 API、参数的标识名称只能是由如下的字符组成： 
+在API中的服务、资源、操作、参数的标识名称只能是由如下的字符组成： 
 
 * 大写字符 A to Z (U+0041 to U+005A, ASCII 65 to 90) 
 * 小写字符 a to z (U+0061 to U+007A, ASCII 97 to 122) 
 * 十进制数字 0 to 9 (U+0030 to U+0039, ASCII 48 to 57) 
-* 下划线 "\_" (U+002D, ASCII 95) 
-* 点 "." (U+002E, ASCII 46): 用于API或Service标识名称中，分隔下属的成员
+* 下划线 "\_" (U+002D, ASCII 95)
+* 名称不得以特殊字符("-/\_\*=+.,"等)打头并且不得以"-"结尾.
+* 如下的名称为系统保留: "help", "meta"
 
 * Resource API：已命名的在服务中的一个数据资源，我们用名词来命名Data API，如，相片我们命名为Photo。
 * Operation API：每一个Operation API都是远程服务上的一个函数或方法，我们总是用动词或动宾结构来命名Operation API，如，登录API我们命名为Login。 
 
 #### 命名原则
 
-* 名称全局唯一 
+* 名称全局唯一
 * 只为值得被暴露的资源命名。 
 * 数据资源(Data API)命名从大类到小类，从聚合到个体 
 * 数据资源(Data API)和服务(Service)资源总是名词结构 
@@ -497,9 +498,227 @@ URN相关国际标准：
 
 ### URL 参数扩展
 
-#### callback参数
 
-callback参数是为了对 Web Browser 提供跨域支持扩展而增加的。 跨域支持的API调用必须是[HTTP GET](http://www.w3.org/Protocols/rfc2616/rfc2616-sec9.html#sec9.3)。在API调用URL上增加一个callback参数，内容为一个回调js函数名称。 
+#### HTTP 方法 调用参数
+
+##### GET方法 URL 调用参数
+
+在使用HTTP Get 方式的时候，请求的调用参数格式是URL参数格式，
+请求的调用参数全部在URL参数中安装URL标准约定进行编码. 
+
+* **id** 参数供异步调用使用，服务器必须原样返回该值。(异步调用时候必须) 
+* **callback** URL参数为仅当跨域调用的时候使用的回调函数，以后可能会被废弃([W3C Access Control][W3C Access Control]跨域安全检测请求规范完全执行后废弃)。
+* **key** URL参数: API_Key 仅当跨域调用需要，以后可能会被废弃。其含义请参阅HTTP Header字段中的对API_Key相关描述。 
+* **date** URL参数: 仅当跨域调用需要，以后可能会被废弃。**注意**：这里的日期格式采用[ISO8601日期时间格式](http://www.iso.org/iso/date_and_time_format), 
+  如："20081022T234350Z",表示格林威治时间2008年10月22号23点43分50秒。 
+* 调用参数列表: 调用参数可以选择按位置或名称进行引用，但是禁止混合引用。
+  * 按位置引用: 位置总是以0开始。
+  * 按名称引用
+
+注意： 
+
+* 参数必须是数组或闭包 
+* 注意旧web浏览器和代理可能有[URI长度限制](http://classicasp.aspfaq.com/forms/what-is-the-limit-on-querystring/get/url-parameters.html) 
+* 字符串参数需要按照URL参数标准进行编码
+
+##### 按位置引用
+
+我们普通的函数调用参数总是按位置引用的，总是按照声明的参数顺序，将参数值传递的 
+
+<pre>
+api function add(a,b) {
+    return a+b
+}
+</pre>
+
+而在HTTP Get方式中，则是用数字来表示位置，0表示第一个参数，1表示第二个参数，依此类推。如： 
+
+<pre>http://api.example.com/add?0=3&1=2
+</pre> 
+
+##### 按名称引用
+
+我们也可以使用参数的名称来传递参数值。如： 
+<pre>http://api.example.com/add?a=3&b=2
+</pre> 
+
+
+##### 调用参数列表一致性约定
+
+;参数的一致性
+:仅当传递的参数和类型与API定义的参数和类型完全一致的时候，称为参数的完全一致：
+
+* 定义的所有的参数全部被提供，没有null值存在 
+* 没有传递任何额外的参数 
+* 每一个传递的参数值类型与定义的参数值类型完全匹配
+
+;参数的模糊性约定
+:服务器应该能适应不完全匹配参数的调用，这被称为参数的模糊性约定：
+
+* 当传递的参数值数目少于定义的参数的时候，没有的参数被当作null值处理 
+* 当传递的参数值数目多于定义的参数的时候，多余的参数将被忽略，或者服务器为该API原样传递多余的参数（如：当参数为可变参数列表的时候） 
+* 当参数类型与定义的参数类型不一致的时候，需要合理的对参数类型进行转换，应该尽量避免转换后导致的数据或精度丢失。
+
+### URL参数转义说明
+
+当置参数于URL上的时候，为了满足URL参数的转义的要求，我们需要对参数的内容进行转义： 
+
+* 所有的非US-ASCII字符必须使用“%”跟两位十六进制数字的形式进行转义。 
+* 如下的US-ASCII字符是不安全的，也必须使用“%”跟两位十六进制数字的形式进行转义: 
+  * URL的不安全字符: "<" , ">" , “"”, "%", "#" , "{", "}", "|", "\", "^", "~", "[", "]", "\`"
+  * URL的保留字符：";", "/", "?", ":", "@", "=" and "\&amp;"
+
+字符转义对照表： 
+
+<table cellspacing="0" width="50%">
+
+<tbody><tr>
+<th> 字符
+</th><th> 转义
+</th></tr>
+<tr>
+<td> &lt;
+</td><td> &nbsp;%3C
+</td></tr>
+<tr>
+<td> &gt;
+</td><td> &nbsp;%3E
+</td></tr>
+<tr>
+<td> "
+</td><td> &nbsp;%22
+</td></tr>
+<tr>
+<td> &nbsp;%
+</td><td> &nbsp;%25
+</td></tr>
+<tr>
+<td> #
+</td><td> &nbsp;%23
+</td></tr>
+<tr>
+<td> {
+</td><td> &nbsp;%7B
+</td></tr>
+<tr>
+<td> }
+</td><td> &nbsp;%7D
+</td></tr>
+<tr>
+<td>
+</td><td> &nbsp;%7C
+</td></tr>
+<tr>
+<td> \
+</td><td> &nbsp;%5C
+</td></tr>
+<tr>
+<td> ^
+</td><td> &nbsp;%5E
+</td></tr>
+<tr>
+<td> ~
+</td><td> &nbsp;%7E
+</td></tr>
+<tr>
+<td> [
+</td><td> &nbsp;%5B
+</td></tr>
+<tr>
+<td> ]
+</td><td> &nbsp;%5D
+</td></tr>
+<tr>
+<td> `
+</td><td> &nbsp;%60
+</td></tr>
+<tr>
+<td> &nbsp;;
+</td><td> &nbsp;%3B
+</td></tr>
+<tr>
+<td> /
+</td><td> &nbsp;%2F
+</td></tr>
+<tr>
+<td> &nbsp;?
+</td><td> &nbsp;%3F
+</td></tr>
+<tr>
+<td> &nbsp;:
+</td><td> &nbsp;%3A
+</td></tr>
+<tr>
+<td> @
+</td><td> &nbsp;%40
+</td></tr>
+<tr>
+<td> =
+</td><td> &nbsp;%3D
+</td></tr>
+<tr>
+<td> &amp;
+</td><td> &nbsp;%26
+</td></tr></tbody></table>
+
+
+
+#### 内容类型(.file_format)扩展
+
+请求方要求返回指定的内容类型：Json, XML, HTML...，可以在请求报头Accept字段中或URL Path中指明。
+
+##### 请求报头 Accept
+
+>请求方要求(接受)返回的内容格式以及API版本设置，建议对于Operation API 统一返回数据格式为"application/json"，
+对于Resouce API则可以根据具体情况支持不同的数据格式，如："application/json", "application/atom","application/rss"等等，
+默认支持[JSON][JSON]格式，而某个Resouce API具体还支持哪些格式，需要查阅相应的 API 手册。 version参数为我们的**扩展参数**
+仅当在不使用URI Versioning规划的时候有效，表示希望调用的API版本号，如果没有指定则为当前版本。如：
+
+    Accept: application/xml;version=1.1
+
+##### URL Path中的扩展名形式
+
+另外一种指明返回内容类型的方式是在URL的Path最后附加扩展名的形式，如果没有任何指明，默认为"Json":
+
+>http://ip/service/add.json?0=1&1=2&id=1&callback=mycallback
+
+
+#### 分页(Pagination)扩展
+
+对于需要返回大量的资源集合的时候，我们就需要分页机制，通过在URL上增加'page'参数来返回指定页的数据。
+有的服务器还可以支持在URL上增加‘per_page’参数规定返回每页的条数。
+通过在资源PATH上约定"#{PageNum}-"返回指定页的数据，有的服务还可以约定返回的每页条数: "#{PageNum}-/#{CountPerPage}"
+
+能设置的最多返回条数的限制和默认返回条数在API的metadata信息中或者HTTP响应方报头中查到：
+
+    Per-Page-Limit: 100
+    Per-Page-Limit: 30
+    Per-Page-Default: 30
+
+如果没有指定页号，则是返回第一页的数据。
+
+    https://api.example.com/resource?page=1&per_page=10
+
+    https://api.example.com/resource/page/1/10
+
+    https://api.example.com/resource/1-/10
+
+
+根据需要你可以在返回的HTTP Header头中，通过 [Link 字段](http://www.w3.org/Protocols/9707-link-header.html)来指明分页信息。
+
+    Link: <https://api.example.com/resource?page=2&per_page=10>; rel="next",
+          <https://api.example.com/resource?page=5&per_page=10>; rel="last"
+
+
+rel 的值:
+* next: 下一页的URL
+* prev: 前一页的URL
+* first:第一页的URL
+* last: 最后一页的URL
+
+####  回调(callback)参数
+
+callback参数是为了对 Web Browser 提供跨域支持扩展而增加的。跨域支持的API调用必须是[HTTP GET](http://www.w3.org/Protocols/rfc2616/rfc2616-sec9.html#sec9.3)。在API调用URL上增加一个callback参数，内容为一个回调js函数名称。 
 
 当在服务器端发现URL中存在实现callback参数的时候，将返回的json对象塞入该回调函数，以如下形式返回javascript, 假设我们存在如下的调用：
 
@@ -509,47 +728,294 @@ callback参数是为了对 Web Browser 提供跨域支持扩展而增加的。 �
 
 ## API 调用约定
 
-### Resource/Object
+### 资源与操作
 
+#### Resource/Object
 
 提供给客户调用，并遵循全球统一资源标识规范的数据资源API，
 一般我们可以对数据资源进行CRUD(Create, Read, Update, Delete)操作。
 我们用一个英文名词来命名Resource API，如，相片我们命名为Photo。
 
 资源又可以分为实体（Entity）资源和聚合（List）资源。
-资源上可以有若干操作(operations)。
+资源上可以有若干操作(operations)和子资源。
 
-#### Entity
+##### Entity
 
 Entity(实体)是某类数据的呈现(representation of data)。 
 实体由若干属性(attributes)构成。
 
-
 例子:
 
 <pre>
-http://api.example.com/v1/customer/
+http://api.example.com/customers/1234   ##返回Id号为1234号的顾客的信息
+http://api.example.com/orders/2007/10/776654
+http://api.example.com/products/electronic/computers/pc/4554
 </pre>
 
-#### List(Aggregation)
+##### List(Aggregation)
 
 List(聚合类)资源是由若干Entity资源组成。
 大量聚合类资源的获取需要分页获取的，没有指定页号的总是返回第一页的数据。 
 
-例子： 
+例子：
 <pre>
 ## Resource API
-http://example.com/customers
+http://example.com/customers        ##返回第一页的顾客Id号列表
 http://example.com/customers/2-     ##返回第二页的顾客Id号列表
-http://example.com/customers/1234   ##返回Id号为1234号的顾客的信息
-http://example.com/orders/2007/10/776654
-http://example.com/products/electronic/computers/pc/4554
 
 ## Operation API
-http://example.com/customers/search?vip=true&amp;p=2 ##返回VIP的顾客Id号列表(第二页)
+http://example.com/customers/search?vip=true&p=2 ##返回VIP的顾客Id号列表(第二页)
 </pre>
 
-### Operation
+##### 读取资源 — HTTP Get 方式
+
+使用 HTTP Get 方式读取指定的资源，URI 为该资源的全球唯一标识。
+例如：列举所有商品Id列表。
+
+    GET http://api.example.com/product
+
+读取资源可以指定参数，这些参数既可以在报头中，也可以在URI参数上中指定。注意，也许有的参数只能在报头中，有的参数也许只能在URI参数上，这样的参数需要在API中说明。如果请求的一个参数同时存在于报头和URI参数中，那么以报头中的参数为准。 例如：
+获取指定语言为简体中文的122号文章
+
+    GET http://api.example.com/article/12?lng=zh-cn
+
+为了减少URI长度，URI的参数名称与报头中参数名称可能存在差异——更为简短。标准的参数对照表如下：
+
+<table cellspacing="0">
+
+<tbody><tr>
+<th> 报头参数
+</th><th> URI参数
+</th><th> 说明
+</th></tr>
+<tr>
+<td> Accept
+</td><td> .fmt
+</td><td> 请求接受的数据格式的文件扩展名，如: ".json", ".atom",".rss"。
+</td></tr>
+<tr>
+<td> Accept-Language
+</td><td> lng
+</td><td> 请求接受的语言，如: "zh-cn"。
+</td></tr>
+<tr>
+<td> Protocol-Version
+</td><td> pv
+</td><td> 协议版本号
+</td></tr>
+<tr>
+<td> API_Key
+</td><td> key
+</td><td> URL参数仅当跨域调用需要，以后可能会被废弃。授权API_Key（仅当访问受限API服务的时候必须）
+</td></tr>
+<tr>
+<td> Content-Type,charset
+</td><td> c
+</td><td> 请求资源的字符集，对应于Content-Type报头中的子参数charset，只允许UTF-8
+</td></tr>
+<tr>
+<td> Accept,Version
+</td><td> v
+</td><td> 请求资源的版本号，对应于Accept报头中的扩展子参数Version
+</td></tr></tbody></table>
+
+##### 创建资源 — HTTP Post 方式
+
+我们采用HTTP Post 方法来创建(添加)从属资源(subordinate resources)——即从属于父资源存在的资源，父资源一般为聚合形式的资源，如所有的文章，所有的订单。创建后的新资源的URI是由服务器决定的，新资源的URI通过响应报头Location告诉给客户端。如建立新订单:
+
+    Request:
+      POST http://www.example.com/order
+      {"item1": ..., "item2": ...,}
+    Response:
+        201 Created
+        Location: /order/10043
+
+
+HTTP Post 方法还用来追加数据，如日志记录。这个时候没有新的从属资源被产生，数据只是被附加到资源中。
+
+##### 更新资源 — HTTP Patch 方式
+
+HTTP Patch 方式是常用的更新数据的方式，它只更新已经存在的数据，如:
+
+    Old data: {id: 1, name: "Jack", age: 23, sex: 'male'}
+    Patch: {name: "Mike"}
+    New data: {id: 1, name: "Mike", age: 23, sex: 'male'}
+
+
+##### 替换资源 — HTTP Put 方式
+
+HTTP Put 方式可以用于以整体替换的形式更新资源，例如：
+
+    Old data: {id: 1, name: "Jack", age: 23, sex: 'male'}
+    Put: {name: "Mike"}
+    New data: {id: 1, name: "Mike"}
+
+
+它还可以用于创建资源，与HTTP Post方式创建资源不同之处在于，
+HTTP Put 方式创建的资源URI是由客户预先指定的，而HTTP Post
+方式创建的新资源URI是由服务器指定的。
+
+##### 删除资源 — HTTP Delete 方式
+
+Http Delete方式用于删除已有的资源。
+
+
+#### Operation
+
+已命名的在服务中的一个API远程操作调用，我们用一个英文动词来命名Operation API，通常一个操作附属于某个资源。
+如，登录API我们命名为Login。本文中术语Proceudre，Method，Operation API都是同一个意思。
+
+
+大多数的操作都是HTTP POST方法，少量是HTTP GET方法，权衡是否使用GET方法的一个重要
+因素是您是否需要CDN缓存返回结果,如果需要就用GET。
+
+### 返回结果
+
+返回结果的状态首先会在HTTP状态码上体现，接着是相关信息(Reason-Phrase)，如果是错误，那么更细节的错误信息可以在Entity-Body上体现。
+
+    Status-Line = HTTP-Version SP Status-Code SP Reason-Phrase CRLF
+    Reason-Phrase = ErrorCode SP Message SP Id 
+
+Reason-Phrase 为可选，里面的三个元素都是可选。有错误代码，信息，和仅当异步调用才存在的Id.
+
+错误代码总是为负数，Id总是为正数。错误代码使用与[XML-RPC相同的规范](http://xmlrpc-epi.sourceforge.net/specs/rfc.fault_codes.php)
+从 -32768 到 -32000（包括该数字） 被保留作为服务器的预定义错误.
+
+本规范预定义的错误代码如下：
+
+<table cellspacing="0">
+
+<tbody><tr>
+<th> code
+</th><th> message
+</th><th> Meaning
+</th></tr>
+<tr>
+<td> -32700
+</td><td> Parse error.
+</td><td> Invalid format. An error occurred on the server while parsing the text.
+</td></tr>
+<tr>
+<td> -32600
+</td><td> Invalid Request.
+</td><td> The received data not a valid API Request.
+</td></tr>
+<tr>
+<td> -32601
+</td><td> Method not found.
+</td><td> The requested API does not exist / is not available.
+</td></tr>
+<tr>
+<td> -32602
+</td><td> Invalid params.
+</td><td> Invalid method parameters.
+</td></tr>
+<tr>
+<td> -32603
+</td><td> Internal error.
+</td><td> Internal error.
+</td></tr>
+<tr>
+<td> -32604
+</td><td> No method name.
+</td><td> No method name supplied for this request.
+</td></tr>
+<tr>
+<td> -32099..-32000
+</td><td> Server error.
+</td><td> Reserved for implementation-defined server-errors.
+</td></tr>
+<tr>
+<td> -32399..-32300
+</td><td> transport error
+</td><td> Reserved for implementation-defined transport error
+</td></tr>
+<tr>
+<td> -32499..-32400
+</td><td> system error
+</td><td> Reserved for implementation-defined system error
+</td></tr>
+<tr>
+<td> -32500..
+</td><td> application error
+</td><td> for application defined errors.
+</td></tr></tbody></table>
+
+余下的则可以作为应用的自定义错误号。
+
+#### 成功结果的HTTP状态码
+
+* HTTP 状态码[200 OK](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.1)
+  * 当使用调用成功后，可以返回HTTP 状态码 200。如果本次请求的是被 Cache(如，CDN)的成功验证，
+    则返回响应可以是[304(未修改)](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.5)。 
+* HTTP 状态码 [201 Created](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.2)
+  * 对于 新建资源的API，则应该返回 HTTP 状态码 [201 Created](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.2),
+    同时在Location字段中返回新创建的资源的URL,如：
+
+        201 Created
+        Location: /product/10043
+
+
+* HTTP 状态码  [202 Accepted](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.3)
+  * 请求被接受，但是不会被马上处理，请求稍后会被处理（可以在Location返回一个URI，以便客户能稍后
+    查询其状态，若无法让客户查询状态，那么至少应该在实体正文(Entity-Body)中提供关于何时能处理请
+    求的估计）。可以用于批处理（事务）请求中的过程，当请求事务执行过程中，每一步成功总是返回http
+    状态码[202 Accepted](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.3)表示事务进行中。 
+* HTTP 状态码 [204 No Content](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.5)
+  * 表示实体正文(Entity-Body)内容为空。如果是HTTP POST/PUT方式返回该状态码表示接受投递的数据；
+    如果是HTTP GET 方式则表示该资源存在，但是正文为空。 
+* HTTP 状态码 [206 Partial Content](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.7)
+  * 用于HTTP GET方式中获取部分数据的请求服务（使用Range请求报头的HTTP Get请求）。该部分GET方式常用于大型
+    二进制文件的断点续传。报头需要提供Date。ETag和Content-Location的值应该和正常的Get请求相同。 
+* HTTP 状态码 [207 Multi-Status](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.2.8)
+  * 这是WebDAV对HTTP标准的一个扩展，它用于响应批量请求(Batch request)。当一个请求对多个资源进行操作的时候，
+    可能会出现某些操作成功，某些操作失败的情况，这样单个响应代码不能表达该请求的状态。该响应代码告诉客户端，
+    实体正文是多个HTTP响应代码的列表，批量请求中的每一个操作对应一个响应代码。
+
+#### 服务重定向操作的状态码
+
+* HTTP 状态码 [301 Moved Permanently](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.2)
+  * 如果该服务器不支持客户所请求的API，允许服务器使用HTTP 状态码[301 Moved Permanently](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.2)
+     将客户重定向到支持该API服务器上。 
+* HTTP 状态码 [302 Found](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.3)
+  * 操作已经处理，但是正文必须到Location指定的URI中获得。 
+* HTTP 状态码 [303 See Other](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.4)
+  * 请求已经被处理，但是由于该资源URI不是全局规范的URI，所以用Location指明全局规范的URI。
+    这样使得一个资源可以有多个URI。但是资源的全局规范URI只有一个。 
+* HTTP 状态码 [304 Not Modified](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.5)
+  * 用于客户端已经拥有数据，没必要重复发送的情况。返回的实体正文为空。 
+* HTTP 状态码 [307 Temporary Redirect](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.8)
+  * 当服务器当前正忙，允许服务器使用HTTP 状态码[307 Temporary Redirect](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3.8)
+    将客户重定向到另一服务器. 
+* 其它
+  * 有关重定向操作的其它状态码请见HTTP协议规范中重定向状态码[10.3节](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.3)。
+
+#### 错误失败的状态码
+
+* HTTP 状态码 [400 Bad Request](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.1)
+  * 表示客户端发送的请求有问题。 
+* HTTP 状态码 [401 Unauthorized](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.2)
+  * 未认证错误，WWW-Authenticate 将会告诉客户端接受哪些认证方式。 
+* HTTP 状态码 [403 Forbidden](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.4)
+  * 禁止访问，可能该资源只允许在特定时间段访问或者只允许特定IP地址的用户访问。这隐含该资源存在的意思。如果不想透露该信息，可以谎报一个404（not found） 
+* HTTP 状态码 [404 Not Found](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.5)
+  * 调用的API没有在该服务器上发现 
+* HTTP 状态码 [405 Method Not Allowed](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.6)
+  * 该HTTP方法不支持，比如有的API可能不支持HTTP PATCH方法。Allow响应报头将列出该API支持的HTTP方法。如："Allow: GET, POST" 
+* HTTP 状态码 [406 Not Acceptable](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.7)
+  * 不接受，服务器无法满足客户端的要求。除Head方法外，服务器应该在响应的实体正文中返回能接受的资源列表。 
+* HTTP 状态码 [408 Request Timeout](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.9)
+  * 请求超时，客户端和服务器建立连接后，服务器在超时前没有收到请求数据，就会发送该响应代码并关闭连接。 
+* HTTP 状态码 [410 Gone](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.11)
+  * 用于服务器知道该资源曾经存在过，但是现在已经不存在了的情况。 
+* HTTP 状态码 [415 Unsupported Media Type](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.4.16)
+  * 服务器不能理解客户端发送的数据格式，比如服务器期望的是JSON格式的数据，但是客户端却发送的是XML的格式。如果数据格式正确，
+    但是里面的内容却有问题，就应该返回 500（Internal Server Error）。 
+* HTTP 状态码 [500 Internal Server Error](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.5.1)
+  * 内部服务器错误，其中错误对象的具体错误代码参见《[[#.E9.94.99.E8.AF.AF.E5.8F.B7|错误对象中的错误号]]》一节 
+* HTTP 状态码 [503 Service Unavailable](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.5.4)
+  * 表示服务器太忙而不能接受服务，服务器可以发送Retry-After响应报头告知客户何时可以重试。
+
 
 [REST]:http://en.wikipedia.org/wiki/Representational_state_transfer
 [MIME]:http://en.wikipedia.org/wiki/MIME
@@ -569,3 +1035,4 @@ http://example.com/customers/search?vip=true&amp;p=2 ##返回VIP的顾客Id号�
 [HTTP-Length]:http://www.w3.org/Protocols/rfc2616/rfc2616-sec4.html#sec4.4 "Message Length"
 [URL]:http://www.ietf.org/rfc/rfc1738.txt
 [URL]:http://tools.ietf.org/html/rfc1737
+[W3C Access Control]:http://www.w3.org/TR/access-control/
