@@ -866,8 +866,8 @@ Http Delete方式用于删除已有的资源。
 如，登录API我们命名为Login。本文中术语Proceudre，Method，Operation API都是同一个意思。
 
 
-大多数的操作都是HTTP POST方法，少量是HTTP GET方法，权衡是否使用GET方法的一个重要
-因素是您是否需要CDN缓存返回结果,如果需要就用GET。
+操作总是HTTP POST方法，如果某个操作需要CDN缓存返回结果,那么请作为只读资源进行定义GET。
+
 
 ### 返回结果
 
@@ -1012,9 +1012,172 @@ Reason-Phrase 为可选，里面的三个元素都是可选。有错误代码，
   * 服务器不能理解客户端发送的数据格式，比如服务器期望的是JSON格式的数据，但是客户端却发送的是XML的格式。如果数据格式正确，
     但是里面的内容却有问题，就应该返回 500（Internal Server Error）。 
 * HTTP 状态码 [500 Internal Server Error](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.5.1)
-  * 内部服务器错误，其中错误对象的具体错误代码参见《[[#.E9.94.99.E8.AF.AF.E5.8F.B7|错误对象中的错误号]]》一节 
+  * 内部服务器错误，其中错误对象的具体错误代码参见前述《错误代码》一节. 
 * HTTP 状态码 [503 Service Unavailable](http://www.w3.org/Protocols/rfc2616/rfc2616-sec10.html#sec10.5.4)
   * 表示服务器太忙而不能接受服务，服务器可以发送Retry-After响应报头告知客户何时可以重试。
+
+
+## API Meta Data
+
+通过 API的 Help 资源，我们可以获取服务器上的所有API的Meta-data信息，API名称，版本等信息。
+该help 资源总是返回当前层级的API描述, 例如:
+
+返回服务器上的所有根目录层级的API的meta-data.
+
+    http://api.example.com/help
+    [
+      {name: '/help', type: 'list', methods:'GET', description: "list the all api in the current level which user can visited."
+        return: {'type':'arr'
+          , 'arr': {'type':'obj'
+            , 'obj':[{'type':'str', name:'name', description: 'API的名称'}
+            , {'type':'str', name:'type', description: 'API的类型'}
+            , {'type':'arr|str', name:'methods', description: 'API的支持的HTTP Methods'}
+            , {'type':'obj', name:'return'
+              , 'obj':[{'type':'str', name:'type', description: '返回结果数据类型'}
+                , {'type':'str', name:'description', 'description': '返回结果数据说明'}
+                , {'type':'arr|obj', name:'obj|arr', 'description': '当类型为数组或对象的时候其子类型的定义'}
+              ]
+              , description: 'API的返回结果数据描述'}
+            ]}
+        }
+      }
+      , {name: '/help/names', type: 'list', methods:'GET', description: "枚举出客户能访问的当前层级下的所有API名称。"}
+      , {name: '/help/versions', type: 'list', methods:'GET', description: "枚举出支持的版本列表。"}
+      , {name: '/echo', type: 'data', params: {type: 'any', name: 'data'}, return: {'type': any},  methods:'GET', description: "原样返回data参数的内容。"}
+      , {name: '/multicall', type, : 'func', methods:['GET', 'POST']
+        , params: {'type': 'arr', 'arr': {'type': 'obj'
+          , 'obj', [{type: 'str', name: 'api', description: 'API名称'}
+              , {type: 'arr|obj', name: 'params', description: '该API的参数可以按位置引用(arr)或者按名称应用(obj)'}
+            ]
+          }}
+        , return: {type: 'arr|obj', description: '按调用次序返回各个调用是否成功的执行结果数组'}
+        , description: "批量调用，成批的执行调用"}
+    ]
+
+返回某个API的meta-data:
+
+    http://api.example.com/product/help
+
+API meta-data 由一个或若干API Descriptor(m描述)构成。
+
+
+使用举例
+
+<pre>请求：
+POST /multicall HTTP/1.1
+Accept: application/json
+
+{ "id": 1,
+  "params": [
+       { "method":"sum", "params":{"a":1,"b":1} },
+       { "method":"sum", "params":[2,2] },
+       { "method":"sum", "params":{"a":3,"b":3} }
+  ]
+}
+
+响应：
+200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "id": 1,
+  "result": [
+      { "result":2 },
+      { "result":4 },
+      { "result":6 }
+  ]
+}
+
+</pre> 
+
+
+### API Descriptor
+
+API描述是一个简单的JSON对象，通过该对象的属性描述了API的名称，版本，说明等内容：
+
+* name
+  * 遵循命名规范的API名称 
+* type
+  * 描述该API的类型，API的类型有三类，是远程操作(Operation API)：“func”，还是数据API(Resource API)：“data”, "list".
+  * func: 操作 API
+  * data: 单一资源API
+  * list: 聚合资源API
+* methods
+  * 描述该API支持的HTTP Method 方式，只支持单个用字符串，支持多种方式用列表，如: ["GET","POST"]。 
+* return
+  * 一个简单的JSON对象，描述该API返回的数据类型和说明:
+    * type: 描述该API返回的数据类型，对于没有返回值的特殊API（如：通知等）则数据类型为“nil”。 
+    * description: 【可选】描述该API返回数据的说明
+* format
+  * 【Resource API才有】描述该Resource API支持的数据格式，只支持单个用字符串，支持多种方式用列表，格式之间用英文半角逗号“,”分隔，如：["json","rss","atom"]. 
+* params
+  * 【可选】参数列表数组，参数描述内容详见下一节《API参数描述》。当有参数的时候需要。 
+* version
+  * 该API的当前版本号 
+* versions
+  * 【可选】该API的版本列表： [{"0.1":"deprecated"}, "0.2", "0.3", "0.4", {"0.5":"current"}]
+* alias
+  * 【可选】该API的别名列表
+* description
+  * 【可选】该API的功能说明
+* author:
+  * 【可选】该API的作者
+* examples:
+  * 【可选】该API的示范例子
+
+
+例子
+
+<pre>{
+  "name": "divide",
+  "description":"Divide one number by another",
+  "type":"method",
+  "methods": "GET,POST",
+  "returns":{ "type": "num", "description": "the result of division." },
+  "params":[{"type":"num","name":"dividend","required":true},
+            {"type":"num","name":"divisor","required":true}]
+}
+
+
+{
+  "name": "system.methods",
+  "description":"list all API for the service",
+  "type":"data",
+  "methods": "GET",
+  "returns":{ "type": "arr", "description": "the list of API names" },
+  "format": "json"
+  "params":[{"type":"str","name":"methods"},
+            {"type":"num","name":"type"}]
+}
+</pre> 
+
+###  API参数描述
+
+API参数描述是一个简单的JSON对象，通过该对象的属性描述了API参数的名称，类型，说明等内容： 
+
+* type
+  * 描述API参数的类型，详见下一节《API参数类型描述》。 
+* 'arr' or 'obj' type的子类型
+  * 当 type 是 arr 或者 obj的时候，用以描述数组或者对象元素的类型
+* name
+  * API参数名称 
+* required
+  * 【可选】是否为必需赋值的参数，该属性没有的时候默认为 false.
+* description
+  * 【可选】该参数说明
+
+
+### API参数类型描述
+
+API参数类型可以是如下的字符串值： 
+
+* "num": 数值类型 
+* "bit": 布尔类型 
+* "str": 字符串类型 
+* "arr": 数组类型 
+* "obj": 对象类型 
+* "any": 任意类型 
+* "nil": 空类型（用于"returns"返回类型中）
 
 
 [REST]:http://en.wikipedia.org/wiki/Representational_state_transfer
