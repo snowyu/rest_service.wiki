@@ -83,7 +83,7 @@ REST的优缺点，请自行参阅参考资料。
 Overview
 --------
 
-Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPOY][SPDY] 协议之上的一种RESTful风格形式的API调用规范。
+Resource(Object) Oriented RESTful API 规范是基于[HTTP][HTTP11]/[SPDY][SPDY] 协议之上的一种RESTful风格形式的API调用规范。
 本 RO/OO RESTful API 将围绕资源(Resource)以及资源上的操作(Operation)进行组织。
 
 数据字符集编码建议统一采用[UTF-8][UTF8]字符集。
