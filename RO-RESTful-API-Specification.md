@@ -1131,9 +1131,9 @@ API描述是一个简单的JSON对象，通过该对象的属性描述了API的�
 <pre>{
   "name": "divide",
   "description":"Divide one number by another",
-  "type":"method",
-  "methods": "GET,POST",
-  "returns":{ "type": "num", "description": "the result of division." },
+  "type":"func",
+  "methods": ["GET","POST"],
+  "return":{ "type": "num", "description": "the result of division." },
   "params":[{"type":"num","name":"dividend","required":true},
             {"type":"num","name":"divisor","required":true}]
 }
@@ -1142,9 +1142,9 @@ API描述是一个简单的JSON对象，通过该对象的属性描述了API的�
 {
   "name": "system.methods",
   "description":"list all API for the service",
-  "type":"data",
+  "type":"list",
   "methods": "GET",
-  "returns":{ "type": "arr", "description": "the list of API names" },
+  "return":{ "type": "arr", "description": "the list of API names" },
   "format": "json"
   "params":[{"type":"str","name":"methods"},
             {"type":"num","name":"type"}]
