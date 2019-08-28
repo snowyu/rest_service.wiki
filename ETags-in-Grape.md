@@ -36,7 +36,7 @@ Testing:
     
         @category_etag = last_response.header["ETag"]
     
-        get "/categories", nil, { "HTTP_IF_NONE_MATCH" => @category_etag }
+        get "/categories", nil, { "HTTP_ETAG" => @category_etag }
         last_response.status.should == 304
     end
 
