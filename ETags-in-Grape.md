@@ -14,7 +14,7 @@ Now how do you do this in Grape? Simple! Make a helper method that can compare E
     helpers do
         def compare_etag(respond_etag)
             respond_etag = respond_etag.to_s
-            error!("Not Modified", 304) if request.env["HTTP_ETAG"] == respond_etag
+            error!("Not Modified", 304) if request.env["HTTP_IF-NONE-MATCH"] == respond_etag
 
             header "ETag", respond_etag
         end
@@ -36,7 +36,7 @@ Testing:
     
         @category_etag = last_response.header["ETag"]
     
-        get "/categories", nil, { "HTTP_ETAG" => @category_etag }
+        get "/categories", nil, { "HTTP_IF-NONE-MATCH" => @category_etag }
         last_response.status.should == 304
     end
 
